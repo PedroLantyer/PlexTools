@@ -1,4 +1,5 @@
 import os, re
+from pathlib import Path
 from dotenv import load_dotenv
 from typing import cast, Literal
 from datetime import datetime
@@ -68,9 +69,9 @@ def get_artist_task() -> Literal["Sort tracks for all artists", "Save playlist i
             except:
                 print("Couldn't Understand. Try again", end="\n\n")          
 
-def get_video_task() -> Literal["Remove Duplicate Playlists", "Sort Playlist", "Save playlist item data to JSON", "Add playlist from JSON", "Add Smart Playlists From JSON", "Duplicate Playlist", "Get list of Playlists", "Refetch Playlists", "Export Smart Playlist Filters", "Batch Rename Playlists"]:
+def get_video_task() -> Literal["Remove Duplicate Playlists", "Sort Playlist", "Save playlist item data to JSON", "Add playlist from JSON", "Add Smart Playlists From JSON", "Duplicate Playlist", "Get list of Playlists", "Refetch Playlists", "Export Smart Playlist Filters", "Batch Rename Playlists", "Get mismatches between file name and video title"]:
     while True:
-        TASK_OPTIONS = ("Remove Duplicate Playlists", "Sort Playlist", "Save playlist item data to JSON", "Add playlist from JSON", "Add Smart Playlists From JSON", "Duplicate Playlist", "Get list of Playlists", "Refetch Playlists", "Export Smart Playlist Filters", "Batch Rename Playlists")
+        TASK_OPTIONS = ("Remove Duplicate Playlists", "Sort Playlist", "Save playlist item data to JSON", "Add playlist from JSON", "Add Smart Playlists From JSON", "Duplicate Playlist", "Get list of Playlists", "Refetch Playlists", "Export Smart Playlist Filters", "Batch Rename Playlists", "Get mismatches between file name and video title")
 
         print("SELECT CHOSEN TASK")
         for i, task in enumerate(TASK_OPTIONS, 1):
@@ -102,9 +103,7 @@ def get_all_videos_in_last_two_hours():
     print(f"Found {len(videos_in_time_range)} Videos")
     
     save_path = get_json_save_path(default_name="Videos")
-    with open(save_path, "w", encoding="utf-8") as json_file:
-        json.dump(file_data, json_file, indent=4)
-    print(f"Wrote File List To JSON at \"{save_path}\"")
+    save_list_of_dict_as_json(file_data, save_path)
 
 if __name__ == "__main__":
     load_dotenv()
@@ -178,7 +177,7 @@ if __name__ == "__main__":
                         file_path = get_json_file_path()
 
                         if file_path:
-                            with open(file_path, "r", encoding="utf-8") as file:
+                            with open(file_path, encoding="utf-8") as file:
                                 playlists_from_json: list[dict] = json.load(file)
 
                             playlists_from_json.reverse()
@@ -245,8 +244,7 @@ if __name__ == "__main__":
                             print(f"Progress: {i}/{smart_playlist_count}")
                             filters_for_playlists.append(d)
 
-                        with open(save_path, "w", encoding="utf-8") as file:
-                            json.dump(filters_for_playlists, file, indent=4)
+                        save_list_of_dict_as_json(filters_for_playlists, save_path)
 
                     case "Batch Rename Playlists":
                         playlists: list[Playlist] = selected_section.playlists()
@@ -268,6 +266,23 @@ if __name__ == "__main__":
 
                         playlists: list[Playlist] = selected_section.playlists()
                         data_for_playlists = [Playlist_Data(playlist, pos=i) for i, playlist in enumerate(playlists)]
+
+                    case "Get mismatches between file name and video title":
+                        save_path = get_json_save_path(default_name="Title and Path Mismatches")
+                        
+                        print("Fetching all videos")
+                        videos: list[Movie] = selected_section.all()
+                        title_and_paths = [{"title": video.title, "path": Path(video.media[0].parts[0].file)} for video in videos]
+                        
+                        print("Getting mistmatches")
+                        mismatches: list[dict] = []
+                        for item in title_and_paths:
+                            file_name = cast(Path, item["path"]).stem
+                            if file_name.lower() != item["title"].lower():
+                                mismatches.append({"title": item["title"], "path": str(item["path"])})
+
+                        print(f"Found {len(mismatches)} mistmatches")
+                        save_list_of_dict_as_json(mismatches, save_path)
 
                     case _:
                         break
@@ -381,8 +396,7 @@ if __name__ == "__main__":
 
                         if track_list:
                             save_path = get_json_save_path(target_name.title)
-                            with open(save_path, "w", encoding="utf-8") as file:
-                                json.dump(track_list, file, indent=4)
+                            save_list_of_dict_as_json(track_list, save_path)
 
                     case _:
                         break

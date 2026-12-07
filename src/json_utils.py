@@ -1,5 +1,5 @@
 import json
-import pathlib
+from pathlib import Path
 from typing import cast
 import tkinter as tk
 from tkinter import filedialog
@@ -22,11 +22,11 @@ def get_json_file_path():
 
     if not file_path:
         return None
-    return pathlib.Path(file_path)
+    return Path(file_path)
 
 def get_playlist_items_from_json(file_path: str):
     try:
-        with open(file_path, "r") as file:
+        with open(file_path, encoding="utf-8") as file:
             content = cast(list[dict], json.load(file))
             items_for_new_playlist: list[Track_Data_From_JSON] = []   
 
@@ -80,7 +80,7 @@ def get_items_based_on_json(server: PlexServer, metadata_for_tracks: list[Track_
 
     return items
 
-def get_json_save_path(default_name: str = "", extension: str = ".json", filetype_description:str = "JSON files") -> pathlib.Path:
+def get_json_save_path(default_name: str = "", extension: str = ".json", filetype_description:str = "JSON files") -> Path:
     root = tk.Tk()
     root.withdraw()
     root.attributes("-topmost", True)
@@ -89,7 +89,7 @@ def get_json_save_path(default_name: str = "", extension: str = ".json", filetyp
     root.destroy()
 
     if not save_path:
-        save_path = pathlib.Path.home()
+        save_path = Path.home()
         dl_path = save_path.joinpath("Downloads")
 
         if dl_path.exists():
@@ -99,3 +99,16 @@ def get_json_save_path(default_name: str = "", extension: str = ".json", filetyp
         print(f"Since no path was defined, file was saved to:\n{save_path}")
 
     return save_path
+
+def save_list_of_dict_as_json(content: list[dict], json_output_path = Path, append: bool = False):
+    try:
+        mode = "w" if not append else "a"
+        
+        with open(json_output_path, mode, encoding="utf-8") as json_file:
+            json.dump(content, json_file, indent=4)
+
+        print(f"Wrote JSON file to {str(json_output_path)}")
+    
+    except Exception as err:
+        print(err)
+        print("Failed to write JSON file")

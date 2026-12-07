@@ -8,9 +8,9 @@ from plexapi.playlist import Playlist
 from plexapi.audio import Track
 from plexapi.video import Video
 from plexapi.server import PlexServer
-from music import Track_Data, Track_Data_From_JSON
+from music import Track_Data
 from movie import Movie_Data
-from json_utils import get_json_save_path
+from json_utils import get_json_save_path, save_list_of_dict_as_json
 from sorting_utils import get_sort_mode
 
 class Playlist_Data:
@@ -216,11 +216,9 @@ def save_playlist_items_to_json(target_playlist: Playlist, item_type: Literal["v
                 case "video":
                     data = Movie_Data(item)
             data_for_items.append(data)
-            
-            with open(save_path, "w", encoding="utf-8") as file:
-                json.dump([item.to_dict(False) for item in data_for_items], file, indent=4)
-        
-        print(f"Wrote playlist items to {save_path}")
+
+            save_list_of_dict_as_json([item.to_dict(False) for item in data_for_items], save_path)
+
     except Exception as err:
         print(err)
 
