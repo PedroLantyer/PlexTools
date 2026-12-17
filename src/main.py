@@ -410,8 +410,6 @@ if __name__ == "__main__":
                         for dupe in duplicates:
                             print(f"DUPLICATE: {dupe.title} | ID: {dupe.ratingKey}")
 
-                        
-
                     case _:
                         break
 
