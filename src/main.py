@@ -7,7 +7,7 @@ from time import sleep
 from plexapi.server import PlexServer
 from plexapi.library import Library, LibrarySection
 from plexapi.playlist import Playlist
-from plexapi.audio import Artist, Album
+from plexapi.audio import Artist, Album, Track
 from plexapi.video import Movie
 from plexapi.exceptions import Unauthorized, NotFound, BadRequest
 from music import Artist_Data, sort_audio_tracks_for_all_artists
@@ -45,9 +45,9 @@ def connect_to_server():
         print("Failed to connect to PLEX Server\nExiting")
         exit(1)
 
-def get_artist_task() -> Literal["Sort tracks for all artists", "Save playlist item data to JSON", "Add playlist from JSON", "Add Tracks To Playlist from JSON", "Sort Playlist By Added At", "Get Tracks For Artist"]:
+def get_artist_task() -> Literal["Sort tracks for all artists", "Save playlist item data to JSON", "Add playlist from JSON", "Add Tracks To Playlist from JSON", "Sort Playlist By Added At", "Get Tracks For Artist", "Find Duplicate Tracks"]:
     while True:
-        TASK_OPTIONS = ("Sort tracks for all artists", "Save playlist item data to JSON", "Add playlist from JSON", "Add Tracks To Playlist from JSON", "Sort Playlist By Added At", "Get Tracks For Artist")
+        TASK_OPTIONS = ("Sort tracks for all artists", "Save playlist item data to JSON", "Add playlist from JSON", "Add Tracks To Playlist from JSON", "Sort Playlist By Added At", "Get Tracks For Artist", "Find Duplicate Tracks")
 
         print("SELECT CHOSEN TASK")
         for i, task in enumerate(TASK_OPTIONS, 1):
@@ -397,6 +397,19 @@ if __name__ == "__main__":
                         if track_list:
                             save_path = get_json_save_path(target_name.title)
                             save_list_of_dict_as_json(track_list, save_path)
+
+                    case "Find Duplicate Tracks":
+                        tracks: list[Track] = selected_section.searchTracks()
+                        duplicates: list[Track] = []
+
+                        for track in tracks:
+                            if len(track.locations) > 1:
+                                duplicates.append(track)
+
+                        print(f"Found {len(duplicates)} duplicates")
+                        print(duplicates)
+
+                        
 
                     case _:
                         break
