@@ -18,6 +18,7 @@ class Playlist_Data:
     id: int
     addedAt: str # ISO 8601 Datetime String
     pos: int # Position in the original playlist list
+    lower_case: bool 
 
     def __init__(self, playlist: Playlist, pos: int):
         self.title = playlist.title
@@ -230,3 +231,23 @@ def get_list_of_playlists(data_for_playlists: list[Playlist]):
     save_path = get_json_save_path(default_name="Playlists", extension=".txt", filetype_description="txt file")
     with open(save_path, "w", encoding="utf-8") as file:
         file.writelines(pl_names)
+
+def find_mismatched_items_between_playlist_data(playlist_a: list[dict], playlist_b: list[dict]):  
+    matched_ids = []
+    for song in playlist_b:
+        matched_song = cast(dict | None, next(filter(lambda x: x["id"]==song["id"] and x["artist"]==song["artist"] and x["title"]==song["title"], playlist_a), None))
+        if matched_song is not None:
+            matched_ids.append(matched_song["id"])
+    
+    #REVIEW THIS
+    #SONGS FROM SMALLER GROUP ARE IN LARGER GROUP: DONE
+    #SONGS FROM LARGER GROUP ARE IN SMALLER GROUP: PENDING
+    matched_ids = set(matched_ids)
+    mismatched_songs = [song for song in playlist_a if song["id"] not in matched_ids] + [song for song in playlist_b if song["id"] not in matched_ids]
+    
+    if mismatched_songs:
+        input(f"Found {len(mismatched_songs)} mismatched items. Press anything to print")
+        for song in mismatched_songs:
+            print(song)
+        return True
+    return False

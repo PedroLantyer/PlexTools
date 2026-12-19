@@ -45,9 +45,9 @@ def connect_to_server():
         print("Failed to connect to PLEX Server\nExiting")
         exit(1)
 
-def get_artist_task() -> Literal["Sort tracks for all artists", "Save playlist item data to JSON", "Add playlist from JSON", "Add Tracks To Playlist from JSON", "Sort Playlist By Added At", "Get Tracks For Artist", "Find Duplicate Tracks"]:
+def get_artist_task() -> Literal["Sort tracks for all artists", "Save playlist item data to JSON", "Add playlist from JSON", "Add Tracks To Playlist from JSON", "Sort Playlist By Added At", "Get Tracks For Artist", "Find Duplicate Tracks", "Sort Playlist Based On JSON"]:
     while True:
-        TASK_OPTIONS = ("Sort tracks for all artists", "Save playlist item data to JSON", "Add playlist from JSON", "Add Tracks To Playlist from JSON", "Sort Playlist By Added At", "Get Tracks For Artist", "Find Duplicate Tracks")
+        TASK_OPTIONS = ("Sort tracks for all artists", "Save playlist item data to JSON", "Add playlist from JSON", "Add Tracks To Playlist from JSON", "Sort Playlist By Added At", "Get Tracks For Artist", "Find Duplicate Tracks", "Sort Playlist Based On JSON")
 
         print("SELECT CHOSEN TASK")
         for i, task in enumerate(TASK_OPTIONS, 1):
@@ -409,6 +409,46 @@ if __name__ == "__main__":
                         print(f"Found {len(duplicates)} duplicates")
                         for dupe in duplicates:
                             print(f"DUPLICATE: {dupe.title} | ID: {dupe.ratingKey}")
+
+                    case "Sort Playlist Based On JSON":
+                        json_path = get_json_file_path()
+                        if json_path is None:
+                            print("No JSON file selected")
+                            continue
+
+                        with open(json_path, encoding="utf-8") as file:
+                            json_content: list[dict] = json.load(file)
+                        json_content = [{key: value.lower() if isinstance(value, str) else value for key, value in song.items()} for song in json_content]
+
+                        playlists: list[Playlist] = selected_section.playlists()
+                        
+                        data_for_playlists = [Playlist_Data(playlist, pos=i) for i, playlist in enumerate(playlists)]
+                        data_for_playlists.sort(key= lambda pl: pl.title)
+                        
+                        for playlist in data_for_playlists:
+                            playlist.print_playlist_data()
+                        print("\n")
+                                                
+                        target_playlist = get_target_playlist(server, data_for_playlists)
+                        
+                        pl_data: list[Track_Data] = [Track_Data(pl, i, True) for i, pl in enumerate(target_playlist)]
+
+                        #Find mismatches
+                        pl_dicts = cast(list[dict], [x.to_dict(False) for x in pl_data])
+                        groups = (pl_dicts, json_content) if len(pl_dicts) >= len(json_content) else (json_content, pl_dicts)
+                        mismatch_found = find_mismatched_items_between_playlist_data(groups[0], groups[1])
+                        #Find mismatches
+
+                        #Sort the playlist
+                        id_order: list[int] = [song["id"] for song in json_content]
+                        new_order = [next(filter(lambda x: x.ratingKey == song_id, target_playlist)) for song_id in id_order]
+
+                        target_playlist.moveItem(new_order[0])
+                        for i in range(1, len(new_order)):
+                            target_playlist.moveItem(new_order[i], after=new_order[i-1])
+
+                        print("Playlist sorted!")
+                        #Sort the playlist
 
                     case _:
                         break

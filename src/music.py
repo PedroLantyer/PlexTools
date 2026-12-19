@@ -17,13 +17,15 @@ class Track_Data:
      id: int
      pos: int # Index in the original artist list
 
-     def __init__(self, track: Track, pos: int):
-          self.title = track.title
+     def __init__(self, track: Track, pos: int, lower_case: bool = False):
+          self.title = track.title if not lower_case else track.title.lower()
           self.id = track.ratingKey
           self.pos = pos
 
           temp_artist = cast(Artist | None, track.artist())
           self.artist = temp_artist.title if temp_artist else ""
+          if lower_case:
+               self.artist = self.artist.lower()
 
      def to_dict(self, include_pos: bool = True):
           if include_pos:
