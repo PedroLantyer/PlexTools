@@ -69,9 +69,9 @@ def get_artist_task() -> Literal["Sort tracks for all artists", "Save playlist i
             except:
                 print("Couldn't Understand. Try again", end="\n\n")          
 
-def get_video_task() -> Literal["Remove Duplicate Playlists", "Sort Playlist", "Save playlist item data to JSON", "Add playlist from JSON", "Add Smart Playlists From JSON", "Duplicate Playlist", "Get list of Playlists", "Refetch Playlists", "Export Smart Playlist Filters", "Batch Rename Playlists", "Get mismatches between file name and video title"]:
+def get_video_task() -> Literal["Remove Duplicate Playlists", "Sort Playlist", "Save playlist item data to JSON", "Add playlist from JSON", "Add Smart Playlists From JSON", "Duplicate Playlist", "Get list of Playlists", "Refetch Playlists", "Export Smart Playlist Filters", "Batch Rename Playlists", "Get mismatches between file name and video title", "Sort Playlist Based On JSON"]:
     while True:
-        TASK_OPTIONS = ("Remove Duplicate Playlists", "Sort Playlist", "Save playlist item data to JSON", "Add playlist from JSON", "Add Smart Playlists From JSON", "Duplicate Playlist", "Get list of Playlists", "Refetch Playlists", "Export Smart Playlist Filters", "Batch Rename Playlists", "Get mismatches between file name and video title")
+        TASK_OPTIONS = ("Remove Duplicate Playlists", "Sort Playlist", "Save playlist item data to JSON", "Add playlist from JSON", "Add Smart Playlists From JSON", "Duplicate Playlist", "Get list of Playlists", "Refetch Playlists", "Export Smart Playlist Filters", "Batch Rename Playlists", "Get mismatches between file name and video title", "Sort Playlist Based On JSON")
 
         print("SELECT CHOSEN TASK")
         for i, task in enumerate(TASK_OPTIONS, 1):
@@ -283,6 +283,45 @@ if __name__ == "__main__":
 
                         print(f"Found {len(mismatches)} mistmatches")
                         save_list_of_dict_as_json(mismatches, save_path)
+
+                    case 'Sort Playlist Based On JSON':
+                        json_path = get_json_file_path()
+                        if json_path is None:
+                            print("No JSON file selected")
+                            continue
+
+                        with open(json_path, encoding="utf-8") as file:
+                            json_content: list[dict] = json.load(file)
+                        json_content = [{"id": video["id"], "title": video["title"].lower()} for video in json_content]
+
+                        playlists: list[Playlist] = selected_section.playlists()
+                        
+                        data_for_playlists = [Playlist_Data(playlist, pos=i) for i, playlist in enumerate(playlists)]
+                        data_for_playlists.sort(key= lambda pl: pl.title)
+                        
+                        for playlist in data_for_playlists:
+                            playlist.print_playlist_data()
+                        print("\n")
+
+                        target_playlist = get_target_playlist(server, data_for_playlists)
+
+                        pl_data: list[Movie] = [{"id": video.ratingKey, "title": video.title.lower()} for video in target_playlist]
+
+                        #Find mismatches
+                        groups = (pl_data, json_content) if len(pl_data) > len(json_content) else (json_content, pl_data)
+                        mismatch_found = find_mismatched_videos_between_playlist_data(groups[0], groups[1])
+                        #Find mismatches
+
+                        #Sort the playlist
+                        id_order: list[int] = [video["id"] for video in json_content]
+                        new_order = [next(filter(lambda x: x.ratingKey == video_id, target_playlist)) for video_id in id_order]
+
+                        target_playlist.moveItem(new_order[0])
+                        for i in range(1, len(new_order)):
+                            target_playlist.moveItem(new_order[i], after=new_order[i-1])
+                        
+                        print("Playlist sorted!")
+                        #Sort the playlist
 
                     case _:
                         break

@@ -232,6 +232,26 @@ def get_list_of_playlists(data_for_playlists: list[Playlist]):
     with open(save_path, "w", encoding="utf-8") as file:
         file.writelines(pl_names)
 
+def find_mismatched_videos_between_playlist_data(playlist_a: list[dict], playlist_b: list[dict]):  
+    matched_ids = []
+    for video in playlist_b:
+        matched_video = cast(dict | None, next(filter(lambda x: x["id"]==video["id"] and x["title"]==video["title"], playlist_a), None))
+        if matched_video is not None:
+            matched_ids.append(matched_video["id"])
+    
+    #REVIEW THIS
+    #SONGS FROM SMALLER GROUP ARE IN LARGER GROUP: DONE
+    #SONGS FROM LARGER GROUP ARE IN SMALLER GROUP: PENDING
+    matched_ids = set(matched_ids)
+    mismatched_videos = [video for video in playlist_a if video["id"] not in matched_ids] + [video for video in playlist_b if video["id"] not in matched_ids]
+    
+    if mismatched_videos:
+        input(f"Found {len(mismatched_videos)} mismatched items. Press anything to print")
+        for video in mismatched_videos:
+            print(video)
+        return True
+    return False
+
 def find_mismatched_items_between_playlist_data(playlist_a: list[dict], playlist_b: list[dict]):  
     matched_ids = []
     for song in playlist_b:
