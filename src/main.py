@@ -305,23 +305,27 @@ if __name__ == "__main__":
 
                         target_playlist = get_target_playlist(server, data_for_playlists)
 
-                        pl_data: list[Movie] = [{"id": video.ratingKey, "title": video.title.lower()} for video in target_playlist]
+                        pl_data: list[dict] = [{"id": video.ratingKey, "title": video.title.lower()} for video in target_playlist]
+                        if not pl_data:
+                            print("Target playlist is empty")
+                            continue
 
                         #Find mismatches
-                        groups = (pl_data, json_content) if len(pl_data) > len(json_content) else (json_content, pl_data)
-                        mismatch_found = find_mismatched_videos_between_playlist_data(groups[0], groups[1])
+                        groups = (pl_data, json_content) if len(pl_data) >= len(json_content) else (json_content, pl_data)
+                        mismatch_found = find_mismatched_items_between_playlist_data(groups[0], groups[1], lambda x, video: x["id"]==video["id"] and x["title"]==video["title"])
                         #Find mismatches
 
-                        #Sort the playlist
-                        id_order: list[int] = [video["id"] for video in json_content]
-                        new_order = [next(filter(lambda x: x.ratingKey == video_id, target_playlist)) for video_id in id_order]
+                        if not mismatch_found:
+                            #Sort the playlist
+                            id_order: list[int] = [video["id"] for video in json_content]
+                            new_order = [next(filter(lambda x: x.ratingKey == video_id, target_playlist)) for video_id in id_order]
 
-                        target_playlist.moveItem(new_order[0])
-                        for i in range(1, len(new_order)):
-                            target_playlist.moveItem(new_order[i], after=new_order[i-1])
-                        
-                        print("Playlist sorted!")
-                        #Sort the playlist
+                            target_playlist.moveItem(new_order[0])
+                            for i in range(1, len(new_order)):
+                                target_playlist.moveItem(new_order[i], after=new_order[i-1])
+                            
+                            print("Playlist sorted!")
+                            #Sort the playlist
 
                     case _:
                         break
@@ -471,23 +475,27 @@ if __name__ == "__main__":
                         target_playlist = get_target_playlist(server, data_for_playlists)
                         
                         pl_data: list[Track_Data] = [Track_Data(pl, i, True) for i, pl in enumerate(target_playlist)]
+                        if not pl_data:
+                            print("Target playlist is empty")
+                            continue
 
                         #Find mismatches
                         pl_dicts = cast(list[dict], [x.to_dict(False) for x in pl_data])
                         groups = (pl_dicts, json_content) if len(pl_dicts) >= len(json_content) else (json_content, pl_dicts)
-                        mismatch_found = find_mismatched_items_between_playlist_data(groups[0], groups[1])
+                        mismatch_found = find_mismatched_items_between_playlist_data(groups[0], groups[1], lambda x, song: x["id"] == song["id"] and x["artist"] == song["artist"] and x["title"] == song["title"])
                         #Find mismatches
 
-                        #Sort the playlist
-                        id_order: list[int] = [song["id"] for song in json_content]
-                        new_order = [next(filter(lambda x: x.ratingKey == song_id, target_playlist)) for song_id in id_order]
+                        if not mismatch_found:
+                            #Sort the playlist
+                            id_order: list[int] = [song["id"] for song in json_content]
+                            new_order = [next(filter(lambda x: x.ratingKey == song_id, target_playlist)) for song_id in id_order]
 
-                        target_playlist.moveItem(new_order[0])
-                        for i in range(1, len(new_order)):
-                            target_playlist.moveItem(new_order[i], after=new_order[i-1])
+                            target_playlist.moveItem(new_order[0])
+                            for i in range(1, len(new_order)):
+                                target_playlist.moveItem(new_order[i], after=new_order[i-1])
 
-                        print("Playlist sorted!")
-                        #Sort the playlist
+                            print("Playlist sorted!")
+                            #Sort the playlist
 
                     case _:
                         break

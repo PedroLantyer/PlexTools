@@ -1,5 +1,4 @@
 import pathlib
-import json
 import pandas as pd
 import ast
 from typing import Literal, cast
@@ -12,6 +11,7 @@ from music import Track_Data
 from movie import Movie_Data
 from json_utils import get_json_save_path, save_list_of_dict_as_json
 from sorting_utils import get_sort_mode
+from collections.abc import Callable
 
 class Playlist_Data:
     title: str
@@ -232,42 +232,19 @@ def get_list_of_playlists(data_for_playlists: list[Playlist]):
     with open(save_path, "w", encoding="utf-8") as file:
         file.writelines(pl_names)
 
-def find_mismatched_videos_between_playlist_data(playlist_a: list[dict], playlist_b: list[dict]):  
+def find_mismatched_items_between_playlist_data(playlist_a: list[dict], playlist_b: list[dict], comp_function: Callable[[dict, dict], bool]):  
     matched_ids = []
-    for video in playlist_b:
-        matched_video = cast(dict | None, next(filter(lambda x: x["id"]==video["id"] and x["title"]==video["title"], playlist_a), None))
-        if matched_video is not None:
-            matched_ids.append(matched_video["id"])
+    for item in playlist_b:
+        matched_item = cast(dict | None, next((x for x in playlist_a if comp_function(x, item)), None))
+        if matched_item is not None:
+            matched_ids.append(matched_item["id"])
     
-    #REVIEW THIS
-    #SONGS FROM SMALLER GROUP ARE IN LARGER GROUP: DONE
-    #SONGS FROM LARGER GROUP ARE IN SMALLER GROUP: PENDING
     matched_ids = set(matched_ids)
-    mismatched_videos = [video for video in playlist_a if video["id"] not in matched_ids] + [video for video in playlist_b if video["id"] not in matched_ids]
+    mismatched_items = [item for item in playlist_a if item["id"] not in matched_ids] + [item for item in playlist_b if item["id"] not in matched_ids]
     
-    if mismatched_videos:
-        input(f"Found {len(mismatched_videos)} mismatched items. Press anything to print")
-        for video in mismatched_videos:
-            print(video)
-        return True
-    return False
-
-def find_mismatched_items_between_playlist_data(playlist_a: list[dict], playlist_b: list[dict]):  
-    matched_ids = []
-    for song in playlist_b:
-        matched_song = cast(dict | None, next(filter(lambda x: x["id"]==song["id"] and x["artist"]==song["artist"] and x["title"]==song["title"], playlist_a), None))
-        if matched_song is not None:
-            matched_ids.append(matched_song["id"])
-    
-    #REVIEW THIS
-    #SONGS FROM SMALLER GROUP ARE IN LARGER GROUP: DONE
-    #SONGS FROM LARGER GROUP ARE IN SMALLER GROUP: PENDING
-    matched_ids = set(matched_ids)
-    mismatched_songs = [song for song in playlist_a if song["id"] not in matched_ids] + [song for song in playlist_b if song["id"] not in matched_ids]
-    
-    if mismatched_songs:
-        input(f"Found {len(mismatched_songs)} mismatched items. Press anything to print")
-        for song in mismatched_songs:
-            print(song)
+    if mismatched_items:
+        input(f"Found {len(mismatched_items)} mismatched items. Press anything to print")
+        for item in mismatched_items:
+            print(item)
         return True
     return False
